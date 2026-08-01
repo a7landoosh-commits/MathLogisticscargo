@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CargoMath – אתגר האריזה החכמה</title>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <style>
+    :root{
+      --blue:#1769e0;
+      --blue-dark:#0d3b83;
+      --sky:#eaf3ff;
+      --ink:#17233a;
+      --muted:#60708c;
+      --panel:#ffffff;
+      --bg:#f3f7fc;
+      --good:#16835d;
+      --warn:#c16c00;
+      --bad:#b73a3a;
+      --line:#d8e4f3;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial,"Segoe UI",sans-serif;
+      color:var(--ink);
+      background:linear-gradient(180deg,#eef5ff 0%,#f8fbff 55%,#eef4fb 100%);
+    }
+    button,input,select,textarea{font:inherit}
+    .page{max-width:1250px;margin:auto;padding:24px}
+    .hero{
+      display:flex;align-items:center;justify-content:space-between;gap:20px;
+      padding:24px 28px;border-radius:24px;
+      background:linear-gradient(135deg,#0e4aa6,#1e79ed);
+      color:white;box-shadow:0 18px 45px rgba(13,59,131,.22);
+      overflow:hidden;position:relative;
+    }
+    .hero:after{
+      content:"📦";position:absolute;left:28px;top:4px;font-size:110px;opacity:.12;transform:rotate(-10deg)
+    }
+    .hero h1{font-size:clamp(28px,4vw,48px);margin:0 0 8px}
+    .hero p{margin:0;max-width:760px;font-size:18px;line-height:1.6}
+    .badge{background:rgba(255,255,255,.16);padding:9px 14px;border-radius:999px;white-space:nowrap;font-weight:700}
+
+    .mission{
+      margin:22px 0;padding:18px 22px;border-radius:18px;background:#fff;
+      border:1px solid var(--line);box-shadow:0 8px 25px rgba(37,75,130,.08);
+    }
+    .mission h2{margin:0 0 8px;color:var(--blue-dark)}
+    .mission p{margin:0;line-height:1.65}
+
+    .layout{display:grid;grid-template-columns:390px 1fr;gap:22px;align-items:start}
+    .card{
+      background:var(--panel);border:1px solid var(--line);border-radius:22px;
+      padding:22px;box-shadow:0 10px 30px rgba(34,71,126,.09);
+    }
+    .card h2{margin:0 0 16px;font-size:23px}
+    .section-title{
+      display:flex;align-items:center;gap:8px;margin:20px 0 10px;font-weight:800;color:var(--blue-dark)
+    }
+    .section-title:first-of-type{margin-top:0}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+    input,select,textarea{
+      width:100%;border:1px solid #cbd9eb;border-radius:12px;padding:11px 12px;background:#fbfdff;
+      outline:none;transition:.2s;
+    }
+    input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(23,105,224,.12)}
+    .hint{font-size:12px;color:var(--muted);margin-top:5px}
+    .primary{
+      width:100%;border:0;border-radius:14px;padding:14px 16px;margin-top:18px;
+      background:linear-gradient(135deg,#1769e0,#0c4eb3);color:#fff;font-weight:800;
+      cursor:pointer;box-shadow:0 8px 20px rgba(23,105,224,.25)
+    }
+    .primary:hover{transform:translateY(-1px)}
+    .secondary{
+      border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff;
+      color:var(--blue-dark);font-weight:700;cursor:pointer
+    }
+
+    .visual-wrap{display:grid;grid-template-rows:460px auto;gap:18px}
+    .viewport{
+      position:relative;overflow:hidden;border-radius:22px;background:#132035;
+      min-height:460px;box-shadow:0 14px 36px rgba(15,32,59,.25)
+    }
+    #container3d{width:100%;height:100%}
+    .viewport-note{
+      position:absolute;right:16px;top:16px;background:rgba(255,255,255,.92);
+      padding:10px 13px;border-radius:12px;font-size:13px;line-height:1.5;
+      box-shadow:0 5px 18px rgba(0,0,0,.12)
+    }
+    .viewport-help{
+      position:absolute;left:16px;bottom:14px;background:rgba(16,29,50,.72);
+      color:white;padding:8px 11px;border-radius:10px;font-size:12px
+    }
+
+    .results{display:none}
+    .results.show{display:block}
+    .result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .metric{
+      padding:15px;border-radius:16px;background:#f7faff;border:1px solid var(--line);min-height:95px
+    }
+    .metric span{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}
+    .metric strong{font-size:22px;color:var(--blue-dark)}
+    .feedback{
+      margin-top:14px;padding:15px 17px;border-radius:15px;font-weight:700;line-height:1.55
+    }
+    .good{background:#e8f7f1;color:#0c6a49;border:1px solid #bde6d6}
+    .warn{background:#fff5e5;color:#8b5100;border:1px solid #f1d4a8}
+    .bad{background:#fdecec;color:#8e2b2b;border:1px solid #efc0c0}
+    .progress{height:12px;background:#e7edf6;border-radius:999px;overflow:hidden;margin-top:8px}
+    .progress > div{height:100%;background:linear-gradient(90deg,#1d72e8,#31b889);width:0;transition:.5s}
+    .stars{font-size:24px;letter-spacing:3px}
+
+    .reflection{margin-top:18px;padding:18px;border-radius:18px;background:#f7fbff;border:1px solid var(--line)}
+    .reflection h3{margin:0 0 9px;color:var(--blue-dark)}
+    .reflection p{line-height:1.55}
+    .reflection textarea{min-height:80px;resize:vertical}
+    .model-answer{display:none;margin-top:10px;padding:12px;background:#eef6ff;border-radius:12px;color:#284b7c;line-height:1.55}
+    .model-answer.show{display:block}
+
+    .attempts{margin-top:20px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:10px;border-bottom:1px solid var(--line);text-align:center}
+    th{background:#f2f7fd;color:var(--blue-dark)}
+    .footer-note{margin-top:18px;color:var(--muted);font-size:12px;line-height:1.5}
+
+    .toast{
+      position:fixed;inset:auto 50% 24px auto;transform:translateX(50%);
+      background:#17233a;color:#fff;padding:13px 18px;border-radius:14px;display:none;z-index:20;
+      box-shadow:0 10px 30px rgba(0,0,0,.24)
+    }
+    .toast.show{display:block}
+
+    @media(max-width:900px){
+      .layout{grid-template-columns:1fr}
+      .visual-wrap{grid-template-rows:390px auto}
+      .viewport{min-height:390px}
+      .result-grid{grid-template-columns:1fr 1fr}
+      .hero{align-items:flex-start;flex-direction:column}
+    }
+    @media(max-width:520px){
+      .page{padding:12px}
+      .grid2,.result-grid{grid-template-columns:1fr}
+      .card{padding:16px}
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <section class="hero">
+      <div>
+        <h1>📦 CargoMath – אתגר האריזה החכמה</h1>
+        <p>סימולציה לימודית לחקר נפח, שטח פנים וניצול יעיל של מקום במכולת מטען.</p>
+      </div>
+      <div class="badge">כיתות ז׳–ט׳</div>
+    </section>
+
+    <section class="mission">
+      <h2>המשימה שלכם</h2>
+      <p>
+        אתם מתכנני אריזה בחברת שילוח בינלאומית. לקוח מבקש לשלוח מוצרים במכולה.
+        עליכם לבחור מידות לקופסת הקרטון, לבדוק אם המוצר נכנס, לחשב כמה קופסאות ניתן להעמיס
+        ולנסות לנצל את נפח המכולה בצורה הטובה ביותר — תוך שימוש יעיל בחומר האריזה.
+      </p>
+    </section>
+
+    <section class="layout">
+      <aside class="card">
+        <h2>הזנת נתוני האריזה</h2>
+
+        <div class="section-title">🎯 דרישת המוצר</div>
+        <label for="targetVol">נפח מינימלי הנדרש למוצר (סמ״ק)</label>
+        <input id="targetVol" type="number" value="125000" min="1" step="1000" />
+        <div class="hint">לדוגמה: 50 × 50 × 50 = 125,000 סמ״ק</div>
+
+        <div class="section-title">📐 מידות הקופסה</div>
+        <div class="grid2">
+          <div>
+            <label for="boxL">אורך (ס״מ)</label>
+            <input id="boxL" type="number" value="50" min="1" max="590" />
+          </div>
+          <div>
+            <label for="boxW">רוחב (ס״מ)</label>
+            <input id="boxW" type="number" value="50" min="1" max="235" />
+          </div>
+          <div>
+            <label for="boxH">גובה (ס״מ)</label>
+            <input id="boxH" type="number" value="50" min="1" max="239" />
+          </div>
+          <div>
+            <label for="orderQty">כמות בהזמנה</label>
+            <input id="orderQty" type="number" value="500" min="1" step="1" />
+          </div>
+        </div>
+
+        <div class="section-title">🚢 סוג המכולה</div>
+        <select id="containerType">
+          <option value="20">מכולה 20 רגל – מודל לימודי</option>
+          <option value="40">מכולה 40 רגל – מודל לימודי</option>
+        </select>
+
+        <button id="calcBtn" class="primary">טען את המכולה וחשב</button>
+        <button id="resetBtn" class="secondary" style="width:100%;margin-top:10px">איפוס וניסיון חדש</button>
+
+        <div class="footer-note">
+          הכלי משתמש במודל מלבני פשוט ובודק את ששת כיווני הסיבוב האפשריים של הקופסה.
+          בעולם האמיתי יש להתחשב גם במשטחים, משקל, פתחים, בטיחות ומגבלות תפעוליות.
+        </div>
+      </aside>
+
+      <div class="visual-wrap">
+        <div class="viewport">
+          <div id="container3d"></div>
+          <div id="containerLabel" class="viewport-note"></div>
+          <div class="viewport-help">אפשר לגרור לסיבוב ולהשתמש בגלגלת להתקרבות</div>
+        </div>
+
+        <section id="results" class="card results">
+          <h2>תוצאות הניסיון</h2>
+
+          <div class="result-grid">
+            <div class="metric"><span>נפח הקופסה</span><strong id="resVol">–</strong></div>
+            <div class="metric"><span>שטח הפנים</span><strong id="resSA">–</strong></div>
+            <div class="metric"><span>קופסאות במכולה</span><strong id="resFit">–</strong></div>
+            <div class="metric"><span>אחוז ניצול המכולה</span><strong id="resUtil">–</strong></div>
+            <div class="metric"><span>נפח פנוי שנותר</span><strong id="resEmpty">–</strong></div>
+            <div class="metric"><span>מכולות להזמנה</span><strong id="resContainers">–</strong></div>
+          </div>
+
+          <div style="margin-top:16px">
+            <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+              <strong>מדד ניצול</strong>
+              <div id="stars" class="stars">☆☆☆☆☆</div>
+            </div>
+            <div class="progress"><div id="utilBar"></div></div>
+          </div>
+
+          <div id="feedback" class="feedback"></div>
+
+          <div class="reflection">
+            <h3>💭 שאלת חשיבה</h3>
+            <p id="reflectionQuestion"></p>
+            <textarea id="studentAnswer" placeholder="כתבו כאן את ההסבר שלכם..."></textarea>
+            <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+              <button id="showAnswerBtn" class="secondary">הצגת כיוון לתשובה</button>
+              <button id="saveAnswerBtn" class="secondary">שמירת התשובה בניסיון</button>
+            </div>
+            <div id="modelAnswer" class="model-answer"></div>
+          </div>
+
+          <div class="attempts">
+            <h3>טבלת ניסיונות</h3>
+            <div style="overflow:auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>מידות קופסה</th>
+                    <th>נפח</th>
+                    <th>שטח פנים</th>
+                    <th>מספר קופסאות</th>
+                    <th>ניצול</th>
+                  </tr>
+                </thead>
+                <tbody id="attemptsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const containers = {
+      20: { l: 590, w: 235, h: 239, name: "20 רגל" },
+      40: { l: 1203, w: 235, h: 239, name: "40 רגל" }
+    };
+
+    let currentContainer = containers[20];
+    let attempts = [];
+    let lastResult = null;
+
+    const viewport = document.getElementById("container3d");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x132035);
+
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 5000);
+    camera.position.set(700, 520, 760);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    viewport.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(400, 700, 500);
+    scene.add(keyLight);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(2400, 1400),
+      new THREE.MeshPhongMaterial({ color: 0x243650, side: THREE.DoubleSide })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -135;
+    scene.add(floor);
+
+    let containerGroup = new THREE.Group();
+    let boxGroup = new THREE.Group();
+    scene.add(containerGroup);
+    scene.add(boxGroup);
+
+    function resizeRenderer(){
+      const width = viewport.clientWidth;
+      const height = viewport.clientHeight;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener("resize", resizeRenderer);
+
+    function buildContainer(){
+      containerGroup.clear();
+      boxGroup.clear();
+
+      const {l,w,h} = currentContainer;
+      const geometry = new THREE.BoxGeometry(l, h, w);
+      const edges = new THREE.EdgesGeometry(geometry);
+      const lines = new THREE.LineSegments(
+        edges,
+        new THREE.LineBasicMaterial({ color: 0xd6e6ff })
+      );
+      containerGroup.add(lines);
+
+      const shell = new THREE.Mesh(
+        geometry,
+        new THREE.MeshPhongMaterial({
+          color: 0x1d70d8,
+          transparent: true,
+          opacity: 0.07,
+          side: THREE.DoubleSide
+        })
+      );
+      containerGroup.add(shell);
+
+      document.getElementById("containerLabel").innerHTML =
+        `<strong>מכולה ${currentContainer.name}</strong><br>
+         ${l} × ${w} × ${h} ס״מ<br>
+         נפח: ${(l*w*h/1_000_000).toFixed(1)} מ״ק`;
+
+      const maxDim = Math.max(l,w,h);
+      camera.position.set(maxDim*0.9, maxDim*0.6, maxDim*0.9);
+      controls.target.set(0,0,0);
+      controls.update();
+    }
+
+    const permutations = dims => {
+      const [a,b,c] = dims;
+      const all = [
+        [a,b,c],[a,c,b],[b,a,c],[b,c,a],[c,a,b],[c,b,a]
+      ];
+      const seen = new Set();
+      return all.filter(p => {
+        const key = p.join("-");
+        if(seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    };
+
+    function bestPacking(l,w,h){
+      let best = null;
+      for(const [x,y,z] of permutations([l,w,h])){
+        const nx = Math.floor(currentContainer.l/x);
+        const nz = Math.floor(currentContainer.w/y);
+        const ny = Math.floor(currentContainer.h/z);
+        const count = nx*ny*nz;
+        if(!best || count > best.count){
+          best = {x,y,z,nx,ny,nz,count};
+        }
+      }
+      return best;
+    }
+
+    function drawBoxes(pack){
+      boxGroup.clear();
+      const maxVisualBoxes = 700;
+      const total = pack.count;
+      const step = Math.max(1, Math.ceil(total/maxVisualBoxes));
+
+      let index = 0;
+      for(let i=0;i<pack.nx;i++){
+        for(let j=0;j<pack.ny;j++){
+          for(let k=0;k<pack.nz;k++){
+            if(index % step === 0){
+              const geom = new THREE.BoxGeometry(
+                Math.max(1,pack.x-2),
+                Math.max(1,pack.z-2),
+                Math.max(1,pack.y-2)
+              );
+              const mat = new THREE.MeshPhongMaterial({
+                color:0xc98745,
+                transparent:true,
+                opacity:0.84
+              });
+              const cube = new THREE.Mesh(geom,mat);
+              cube.position.set(
+                i*pack.x-currentContainer.l/2+pack.x/2,
+                j*pack.z-currentContainer.h/2+pack.z/2,
+                k*pack.y-currentContainer.w/2+pack.y/2
+              );
+              boxGroup.add(cube);
+            }
+            index++;
+          }
+        }
+      }
+    }
+
+    function formatNumber(n){
+      return Math.round(n).toLocaleString("he-IL");
+    }
+
+    function getReflection(util, fitProduct){
+      if(!fitProduct){
+        return {
+          q:"הקופסה קטנה מן הנפח הנדרש. אילו מידות תשנו כדי שהמוצר ייכנס, בלי להגדיל יותר מדי את שטח הפנים?",
+          a:"יש להגדיל לפחות אחת מן המידות כך שמכפלת האורך, הרוחב והגובה תהיה שווה לנפח הנדרש או גדולה ממנו. כדאי לבדוק כמה אפשרויות ולהשוות ביניהן לפי שטח הפנים."
+        };
+      }
+      if(util < 70){
+        return {
+          q:"נשאר מקום רב במכולה. מדוע חלוקה לא שלמה של מידות המכולה במידות הקופסה יוצרת חללים ריקים?",
+          a:"מספר הקופסאות בכל כיוון חייב להיות מספר שלם. כאשר נשארת שארית בחלוקת אורך, רוחב או גובה המכולה במידת הקופסה, נוצר חלל שלא ניתן למלא בקופסה נוספת."
+        };
+      }
+      if(util < 90){
+        return {
+          q:"איזו מידה של הקופסה היית משנה תחילה כדי לשפר את הניצול, וכיצד תבדקו שהשינוי אכן עוזר?",
+          a:"כדאי לבדוק איזו מידה משאירה את השארית הגדולה ביותר ביחס למידת המכולה. לאחר מכן משנים אותה, מחשבים שוב ומשווים את אחוז הניצול ואת שטח הפנים לניסיון הקודם."
+        };
+      }
+      return {
+        q:"השגתם ניצול גבוה. האם פתרון זה גם חסכוני בחומר אריזה? הסבירו בעזרת שטח הפנים.",
+        a:"ניצול גבוה של המכולה אינו מבטיח שימוש מינימלי בקרטון. יש להשוות גם את שטח הפנים של קופסאות בעלות נפח מתאים ולבחור פתרון שמאזן בין שני המדדים."
+      };
+    }
+
+    function feedbackClass(util, fitProduct){
+      if(!fitProduct) return ["bad","המוצר אינו נכנס לקופסה. הגדילו את נפח הקופסה ונסו שוב."];
+      if(util >= 90) return ["good","מצוין! ניצול המכולה גבוה. כעת בדקו האם אפשר להפחית גם את שטח הפנים של הקופסה."];
+      if(util >= 75) return ["warn","תכנון טוב. נסו לשנות מידה אחת ולבדוק אם ניתן להתקרב ל־90% ניצול."];
+      return ["bad","נשאר מקום רב במכולה. בדקו את השאריות בכל אחד משלושת הכיוונים ונסו מידות אחרות."];
+    }
+
+    function calculate(){
+      const l = Number(document.getElementById("boxL").value);
+      const w = Number(document.getElementById("boxW").value);
+      const h = Number(document.getElementById("boxH").value);
+      const targetVol = Number(document.getElementById("targetVol").value);
+      const orderQty = Number(document.getElementById("orderQty").value);
+      currentContainer = containers[document.getElementById("containerType").value];
+
+      if([l,w,h,targetVol,orderQty].some(v => !Number.isFinite(v) || v <= 0)){
+        showToast("יש להזין מספרים חיוביים בכל השדות.");
+        return;
+      }
+
+      buildContainer();
+
+      const vol = l*w*h;
+      const sa = 2*(l*w+l*h+w*h);
+      const fitProduct = vol >= targetVol;
+      const pack = bestPacking(l,w,h);
+      const containerVol = currentContainer.l*currentContainer.w*currentContainer.h;
+      const util = pack.count ? (pack.count*vol/containerVol*100) : 0;
+      const empty = Math.max(0,containerVol-pack.count*vol);
+      const containersNeeded = pack.count ? Math.ceil(orderQty/pack.count) : 0;
+
+      drawBoxes(pack);
+
+      document.getElementById("results").classList.add("show");
+      document.getElementById("resVol").textContent = formatNumber(vol)+" סמ״ק";
+      document.getElementById("resSA").textContent = formatNumber(sa)+" סמ״ר";
+      document.getElementById("resFit").textContent = formatNumber(pack.count);
+      document.getElementById("resUtil").textContent = util.toFixed(1)+"%";
+      document.getElementById("resEmpty").textContent = (empty/1_000_000).toFixed(2)+" מ״ק";
+      document.getElementById("resContainers").textContent = containersNeeded || "לא ניתן";
+
+      const [cls,msg] = feedbackClass(util,fitProduct);
+      const feedback = document.getElementById("feedback");
+      feedback.className = "feedback "+cls;
+      feedback.textContent = msg;
+
+      document.getElementById("utilBar").style.width = Math.min(util,100)+"%";
+      const starCount = fitProduct ? Math.max(1,Math.min(5,Math.ceil(util/20))) : 0;
+      document.getElementById("stars").textContent = "★".repeat(starCount)+"☆".repeat(5-starCount);
+
+      const reflection = getReflection(util,fitProduct);
+      document.getElementById("reflectionQuestion").textContent = reflection.q;
+      document.getElementById("modelAnswer").textContent = reflection.a;
+      document.getElementById("modelAnswer").classList.remove("show");
+      document.getElementById("studentAnswer").value = "";
+
+      lastResult = {
+        l,w,h,vol,sa,count:pack.count,util,pack,reflection,
+        answer:""
+      };
+
+      attempts.push(lastResult);
+      renderAttempts();
+      document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
+    }
+
+    function renderAttempts(){
+      const body = document.getElementById("attemptsBody");
+      body.innerHTML = "";
+      attempts.forEach((a,i)=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${a.l} × ${a.w} × ${a.h}</td>
+          <td>${formatNumber(a.vol)}</td>
+          <td>${formatNumber(a.sa)}</td>
+          <td>${formatNumber(a.count)}</td>
+          <td>${a.util.toFixed(1)}%</td>`;
+        body.appendChild(tr);
+      });
+    }
+
+    function showToast(text){
+      const toast = document.getElementById("toast");
+      toast.textContent = text;
+      toast.classList.add("show");
+      setTimeout(()=>toast.classList.remove("show"),2200);
+    }
+
+    document.getElementById("calcBtn").addEventListener("click",calculate);
+
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      document.getElementById("boxL").value=50;
+      document.getElementById("boxW").value=50;
+      document.getElementById("boxH").value=50;
+      document.getElementById("targetVol").value=125000;
+      document.getElementById("orderQty").value=500;
+      attempts=[];
+      lastResult=null;
+      renderAttempts();
+      document.getElementById("results").classList.remove("show");
+      currentContainer=containers[20];
+      buildContainer();
+      showToast("הנתונים אופסו.");
+    });
+
+    document.getElementById("containerType").addEventListener("change",()=>{
+      currentContainer=containers[document.getElementById("containerType").value];
+      buildContainer();
+    });
+
+    document.getElementById("showAnswerBtn").addEventListener("click",()=>{
+      document.getElementById("modelAnswer").classList.toggle("show");
+    });
+
+    document.getElementById("saveAnswerBtn").addEventListener("click",()=>{
+      if(!lastResult){showToast("בצעו תחילה חישוב.");return}
+      lastResult.answer=document.getElementById("studentAnswer").value.trim();
+      showToast(lastResult.answer ? "התשובה נשמרה בניסיון הנוכחי." : "לא נכתבה תשובה.");
+    });
+
+    buildContainer();
+    resizeRenderer();
+
+    function animate(){
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene,camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
